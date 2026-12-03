@@ -1,0 +1,224 @@
+<!doctype html>
+<html data-theme="light" lang="en">
+  <head>
+    <!-- Document metadata, theme stylesheet, and web fonts. -->
+    <meta charset="utf-8" />
+    <meta
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+      name="viewport"
+    />
+    <title>Killis Log Analyzer</title>
+    <link href="assets/ai-icon.png" rel="icon" type="image/png" />
+    <link href="css/styles.css" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com" rel="preconnect" />
+    <link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect" />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;700&amp;display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body class="nd">
+    <!-- Application header: branding, log picker, setup control, and status. -->
+    <div class="hdr">
+      <div class="top">
+        <div class="brand">
+          <a href="https://killisbird.com/" rel="noopener" target="_blank">
+            <img
+              alt="Killis Bird brand logo"
+              class="brand-logo"
+              src="assets/brand-logo.png"
+            />
+          </a>
+          <span class="brand-name"> KILLIS LOG ANALYZER </span>
+        </div>
+        <label class="drop" id="dz">
+          <input id="file" multiple="" type="file" />
+          <span id="fn"> Drop a log here or tap to choose </span>
+        </label>
+        <label class="theme-picker" for="themeSelect">
+          <span>Theme</span>
+          <select aria-label="Select color theme" id="themeSelect">
+            <option value="light">Light</option>
+            <option value="dark">Dark</option>
+          </select>
+        </label>
+        <button id="desktopSetupBtn" class="desktop-setup-btn" type="button" hidden>
+          Ollama setup
+        </button>
+        <div class="msg" id="msg" role="alert"></div>
+      </div>
+      <!-- Open-log tabs are populated by the log manager. -->
+      <div class="logbar" id="logbar"></div>
+      <!-- Primary views: summary, assistant, and channel explorer. -->
+      <div class="tabs">
+        <button class="on" data-t="ov">Flight Summary</button>
+        <button data-t="ask">Analysis Assistant</button>
+        <button data-t="ch">Data Explorer</button>
+      </div>
+    </div>
+    <dialog aria-labelledby="setupTitle" class="setup-dialog" id="setupDialog">
+        <form class="setup-card" method="dialog">
+          <div class="setup-brand">
+            <img alt="" src="assets/ai-icon.png" />
+            <div>
+              <h2 id="setupTitle">First-run setup</h2>
+              <p>Prepare private, local AI analysis.</p>
+            </div>
+          </div>
+          <p class="setup-intro">
+            The desktop runtime is included. Missing software and model downloads
+            are listed below; nothing is downloaded until you approve.
+          </p>
+          <ul aria-live="polite" class="setup-missing" id="setupMissing"></ul>
+          <div aria-live="polite" class="setup-status" id="setupStatus">
+            Checking this device…
+          </div>
+          <progress class="setup-progress" id="setupProgress" max="100" value="0"></progress>
+          <div class="setup-actions">
+            <button class="setup-skip" id="setupSkip" type="button">
+              Skip / Configure Manually
+            </button>
+            <button class="main" id="setupApprove" type="button">
+              Approve &amp; Download
+            </button>
+          </div>
+          <button aria-label="Close setup" class="setup-close" id="setupClose" type="button">
+            Close
+          </button>
+        </form>
+    </dialog>
+    <!-- Flight metrics ribbon: current flight values populated by the log engine. -->
+    <div class="rib" id="rib"></div>
+    <!-- Main tab panel container. -->
+    <div class="nd-main">
+      <!-- Flight Summary panel: overview cards, analysis results, and map/3D views. -->
+      <section class="pane on" id="p-ov">
+        <div id="ov"></div>
+      </section>
+      <!-- Analysis Assistant panel: side-by-side chat sessions A and B. -->
+      <section class="pane" id="p-ask">
+        <div class="askAB">
+          <div class="askcol">
+            <div class="askHead">
+              <div class="paneH">Assistant A</div>
+              <button class="clr" data-s="A" title="Clear this chat">
+                Clear chat
+              </button>
+            </div>
+            <div class="chatFeed" id="ansA">
+              <div class="chatWelcome"></div>
+            </div>
+            <div class="askDock">
+              <div class="attList" id="attListA"></div>
+              <div class="askbar">
+                <input
+                  id="attInA"
+                  multiple=""
+                  style="display: none"
+                  type="file"
+                />
+                <button
+                  class="attBtn"
+                  data-s="A"
+                  title="Attach a file for this chat only; it will not change the active analyzer log."
+                  type="button"
+                >
+                  📎
+                </button>
+                <textarea
+                  id="qA"
+                  placeholder="Ask a follow-up or new question… (Enter to send, Shift+Enter for new line)"
+                ></textarea>
+                <div class="askSendCol">
+                  <select
+                    class="askModel"
+                    id="aiModelA"
+                    title="Select Ollama model for Assistant A"
+                  ></select>
+                  <button class="main" id="goA" type="button">Send</button>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="askcol">
+            <div class="askHead">
+              <div class="paneH">Assistant B</div>
+              <button class="clr" data-s="B" title="Clear this chat">
+                Clear chat
+              </button>
+            </div>
+            <div class="chatFeed" id="ansB">
+              <div class="chatWelcome"></div>
+            </div>
+            <div class="askDock">
+              <div class="attList" id="attListB"></div>
+              <div class="askbar">
+                <input
+                  id="attInB"
+                  multiple=""
+                  style="display: none"
+                  type="file"
+                />
+                <button
+                  class="attBtn"
+                  data-s="B"
+                  title="Attach a file for this chat only; it will not change the active analyzer log."
+                  type="button"
+                >
+                  📎
+                </button>
+                <textarea
+                  id="qB"
+                  placeholder="Ask a follow-up or new question… (Enter to send, Shift+Enter for new line)"
+                ></textarea>
+                <div class="askSendCol">
+                  <select
+                    class="askModel"
+                    id="aiModelB"
+                    title="Select Ollama model for Assistant B"
+                  ></select>
+                  <button class="main" id="goB" type="button">Send</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+      <!-- Data Explorer panel: searchable channel lists and linked graph views. -->
+      <section class="pane" id="p-ch">
+        <div class="abgrid">
+          <div class="abcol">
+            <div class="paneH">Graph A · left</div>
+            <div class="box">
+              <h2>Channels for A</h2>
+              <input
+                id="csA"
+                placeholder="Search channels, e.g. gyro, motor, MAG"
+              />
+              <div class="cl" id="clA"></div>
+            </div>
+            <div id="chpA"></div>
+          </div>
+          <div class="abcol">
+            <div class="paneH">Graph B · right</div>
+            <div class="box">
+              <h2>Channels for B</h2>
+              <input
+                id="csB"
+                placeholder="Search channels, e.g. gyro, motor, MAG"
+              />
+              <div class="cl" id="clB"></div>
+            </div>
+            <div id="chpB"></div>
+          </div>
+        </div>
+      </section>
+    </div>
+    <!-- Preserve script order: later modules use globals initialized by earlier modules. -->
+    <script src="js/parser.js"></script>
+    <script src="js/engine.js"></script>
+    <script src="js/viewer.js"></script>
+    <script src="js/assistant.js"></script>
+    <script src="desktop/setup.js"></script>
+  </body>
+</html>
